@@ -1,0 +1,67 @@
+{
+  "manifest_version": 3,
+  "name": "Wediace translation",
+  "version": "1.7.12",
+  "description": "划词即译、双击取词、PDF 划词、整页双语对照（正文识别 + 滚动续翻）、生词本同步 Notion。两个词典源 + 自动降级。",
+  "minimum_chrome_version": "102",
+  "permissions": [
+    "storage",
+    "contextMenus",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://dict.youdao.com/*",
+    "https://api.dictionaryapi.dev/*",
+    "https://api.mymemory.translated.net/*",
+    "https://translate.googleapis.com/*",
+    "https://clients5.google.com/*",
+    "https://api.notion.com/*"
+  ],
+  "optional_host_permissions": [
+    "*://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Wediace translation",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "options_page": "options.html",
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "panel.js",
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "commands": {
+    "toggle-immersive": {
+      "suggested_key": {
+        "default": "Alt+T"
+      },
+      "description": "开关整页沉浸式翻译"
+    }
+  }
+}

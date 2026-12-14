@@ -1,0 +1,104 @@
+/* Wediace — 沉浸式译文样式（注入网页 DOM，不在 Shadow DOM 内） */
+
+/* 译文段落：克隆原段落的标签与 class，所以字号/行高/缩进尽量跟随原文 */
+.lx-tr {
+  display: block;
+  margin: 5px 0 13px;
+  padding: 2px 0 2px 11px;
+  border-left: 3px solid rgba(99, 102, 241, .4);
+  font-size: inherit;
+  line-height: 1.78;
+  color: inherit;
+  opacity: .94;
+  font-family: inherit;
+  white-space: pre-wrap;
+  word-break: break-word;
+  animation: lxFade .26s ease both;
+}
+
+.lx-tr.lx-replace {
+  border-left-color: rgba(14, 165, 233, .55);
+  opacity: 1;
+}
+
+.lx-orig-hidden {
+  display: none !important;
+}
+
+/* 仅译文模式下，单元格/列表项里被包起来的原文 */
+.lx-orig-inline {
+  display: none !important;
+}
+
+/* 「仅看译文」：只隐藏有独立译文的原段落（单元格内的译文仍跟随原文显示） */
+body.lx-only-tr .lx-hide-orig {
+  display: none !important;
+}
+
+@keyframes lxFade {
+  from { opacity: 0; transform: translateY(-3px); }
+  to   { opacity: .94; transform: translateY(0); }
+}
+
+@media (prefers-color-scheme: dark) {
+  .lx-tr { border-left-color: rgba(129, 140, 248, .6); }
+}
+
+/* 浮动译文层：给会持续重建正文的站点（Notion / 飞书文档之类）。
+   挂在 body 下、pointer-events:none，站点清不到它；坐标由 rAF 跟随源段落。 */
+#lx-ovl {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  overflow: hidden;
+  contain: layout style;
+}
+
+.lx-ovl {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+  background: rgba(255, 255, 255, .96);
+  color: #0f172a;
+  border-left: 3px solid rgba(99, 102, 241, .85);
+  border-radius: 0 6px 6px 0;
+  padding: 5px 10px;
+  font: 400 13.5px/1.62 -apple-system, "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  letter-spacing: .01em;
+  box-shadow: 0 5px 18px rgba(15, 23, 42, .14);
+  opacity: .97;
+  white-space: pre-wrap;
+  word-break: break-word;
+  animation: lxOvFade .22s ease both;
+}
+
+/* 浮动层用 inline transform 定位，动画只能改透明度，不能覆盖 transform */
+@keyframes lxOvFade {
+  from { opacity: 0; }
+  to { opacity: .97; }
+}
+
+/* 按源文字颜色判断，而不是按系统主题：Notion 深色页在浅色系统里也必须用深色卡片 */
+.lx-ovl.lx-ovl-dark {
+  background: rgba(17, 24, 39, .95);
+  color: #f8fafc;
+  border-left-color: rgba(129, 140, 248, .95);
+  box-shadow: 0 5px 18px rgba(0, 0, 0, .34);
+}
+
+/* 宽屏优先放在正文旁的空栏，不覆盖下一段；窄屏仍落在原文下方 */
+.lx-ovl.lx-ovl-side {
+  border-radius: 6px;
+  padding: 7px 11px;
+}
+
+/* 浮动层的「仅译文 / 替换原文」用 visibility 保留原文几何位置，译文才能对齐 */
+.lx-ov-orig-hidden {
+  visibility: hidden !important;
+}
+
+@media print {
+  .lx-tr { border-left-color: #999; }
+}

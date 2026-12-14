@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>Wediace · PDF 划词</title>
+<link rel="stylesheet" href="pdfviewer.css" />
+<script src="vendor/pdf.min.js"></script>
+</head>
+<body>
+  <header id="bar">
+    <div class="brand"><img class="g" src="icons/icon48.png" alt="" /> Wediace PDF</div>
+    <button id="openBtn" class="btn">打开 PDF</button>
+    <input type="file" id="fileInput" accept="application/pdf,.pdf" hidden />
+    <span id="fileName" class="fname"></span>
+    <div class="spacer"></div>
+    <div class="group">
+      <button id="prevBtn" class="icon" title="上一页">‹</button>
+      <span id="pageInfo" class="info">– / –</span>
+      <button id="nextBtn" class="icon" title="下一页">›</button>
+    </div>
+    <div class="group">
+      <button id="zoomOut" class="icon" title="缩小">−</button>
+      <span id="zoomInfo" class="info">100%</span>
+      <button id="zoomIn" class="icon" title="放大">+</button>
+      <button id="fitBtn" class="btn ghost">适宽</button>
+    </div>
+    <div class="hint">双击取词 · 划词出「译」</div>
+  </header>
+
+  <div id="banner" class="banner"></div>
+
+  <main id="viewer">
+    <div id="drop">
+      <div class="dropicon">PDF</div>
+      <div class="droptitle">把 PDF 拖到这里</div>
+      <div class="dropsub">或点左上角「打开 PDF」选择文件<br />支持划词翻译、双击取词、自动发音</div>
+    </div>
+  </main>
+
+  <div id="progress" class="progress"></div>
+
+  <script src="panel.js"></script>
+  <script src="pdfviewer.js"></script>
+</body>
+</html>

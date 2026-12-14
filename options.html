@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>Wediace 设置</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f6f7fb; color: #0f172a; padding: 28px 20px 60px;
+  }
+  .wrap { max-width: 780px; margin: 0 auto; }
+  h1 { font-size: 20px; letter-spacing: -.2px; display: flex; align-items: center; gap: 10px; }
+  h1 .g {
+    width: 30px; height: 30px; border-radius: 9px; display: inline-block; vertical-align: -7px; margin-right: 9px;
+  }
+  .sub { color: #64748b; font-size: 13px; margin: 6px 0 22px; }
+
+  .card { background: #fff; border: 1px solid #eceff5; border-radius: 16px; padding: 18px 20px; margin-bottom: 16px; }
+  .card h2 { font-size: 14px; margin-bottom: 6px; letter-spacing: .02em; }
+  .card .lead { font-size: 12px; color: #94a3b8; margin-bottom: 12px; line-height: 1.6; }
+
+  .field { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid #f4f6fa; }
+  .field:first-of-type { border-top: 0; padding-top: 0; }
+  .field .label { font-size: 13.5px; }
+  .field .desc { font-size: 12px; color: #94a3b8; margin-top: 2px; line-height: 1.5; }
+  select, input[type="text"], input[type="password"] {
+    border: 1px solid #e2e8f0; border-radius: 9px; padding: 7px 10px; font-size: 13px;
+    font-family: inherit; color: #0f172a; background: #fff; outline: none;
+  }
+  select { cursor: pointer; }
+  input[type="text"], input[type="password"] { width: 100%; }
+  select:focus, input:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,.1); }
+
+  .switch { position: relative; width: 42px; height: 24px; flex: none; }
+  .switch input { display: none; }
+  .switch i { position: absolute; inset: 0; border-radius: 999px; background: #dbe1ea; transition: background .18s ease; cursor: pointer; }
+  .switch i::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+    background: #fff; transition: transform .18s ease; box-shadow: 0 1px 3px rgba(15,23,42,.2);
+  }
+  .switch input:checked + i { background: #6366f1; }
+  .switch input:checked + i::after { transform: translateX(18px); }
+
+  .btn {
+    border: 0; height: 34px; padding: 0 14px; border-radius: 9px; font-size: 13px;
+    font-family: inherit; cursor: pointer; transition: background .15s ease; white-space: nowrap;
+  }
+  .btn.primary { background: #6366f1; color: #fff; }
+  .btn.primary:hover { background: #4f46e5; }
+  .btn.ghost { background: #f1f5f9; color: #475569; }
+  .btn.ghost:hover { background: #e2e8f0; }
+  .btn.danger { background: #fef2f2; color: #dc2626; }
+  .btn.danger:hover { background: #fee2e2; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .nsrow { margin-bottom: 10px; }
+  .nsrow label { display: block; font-size: 12px; color: #64748b; margin-bottom: 4px; }
+  .nsrow .tip { font-size: 11px; color: #a1aab8; margin-top: 3px; }
+
+  .wb-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .wb-head input { flex: 1; min-width: 160px; height: 34px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid #f4f6fa; vertical-align: top; }
+  th { color: #94a3b8; font-weight: 500; font-size: 11.5px; letter-spacing: .05em; }
+  td.w { font-weight: 600; white-space: nowrap; }
+  td.m { color: #475569; line-height: 1.55; }
+  td.s { color: #94a3b8; font-size: 12px; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #cbd5e1; margin-right: 4px; vertical-align: middle; }
+  .dot.ok { background: #34d399; }
+  .del { color: #cbd5e1; cursor: pointer; font-size: 14px; }
+  .del:hover { color: #dc2626; }
+  .empty { text-align: center; color: #94a3b8; font-size: 13px; padding: 26px 0; }
+  .kbd {
+    display: inline-block; background: #f1f5f9; border: 1px solid #e2e8f0; border-bottom-width: 2px;
+    border-radius: 5px; padding: 1px 6px; font-size: 11.5px; color: #475569;
+  }
+  .note { font-size: 12px; color: #94a3b8; line-height: 1.75; margin-top: 12px; }
+  .note b { color: #64748b; font-weight: 600; }
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(10px);
+    background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 10px; font-size: 13px;
+    opacity: 0; pointer-events: none; transition: all .2s ease; max-width: 80vw; line-height: 1.6;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .status { font-size: 12px; margin-top: 10px; line-height: 1.6; }
+  .status.ok { color: #059669; }
+  .status.err { color: #dc2626; }
+  .conn {
+    font-size: 11px; font-weight: 500; letter-spacing: 0; padding: 2px 8px; border-radius: 999px;
+    background: #f1f5f9; color: #94a3b8; vertical-align: 2px; margin-left: 6px;
+  }
+  .conn.ok { background: #ecfdf5; color: #059669; }
+  .conn.err { background: #fef2f2; color: #dc2626; }
+  .adv { display: flex; align-items: center; gap: 10px; margin-top: 22px; padding: 0 2px 6px; }
+  .adv .reset { font-size: 12px; color: #64748b; cursor: pointer; }
+  .adv .reset:hover { color: #dc2626; }
+  .adv .hint { font-size: 11.5px; color: #cbd5e1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><img class="g" src="icons/icon48.png" alt="" />Wediace 设置</h1>
+  <div class="sub">划词即译 · 双击取词 · PDF 划词 · 整页双语对照 · 生词本同步 Notion</div>
+
+  <div class="card">
+    <h2>基本</h2>
+    <div class="field">
+      <div><div class="label">目标语言</div><div class="desc">译文使用的语言</div></div>
+      <select id="to">
+        <option value="zh-CN">简体中文</option>
+        <option value="zh-TW">繁體中文</option>
+        <option value="en">English</option>
+        <option value="ja">日本語</option>
+        <option value="ko">한국어</option>
+        <option value="fr">Français</option>
+        <option value="de">Deutsch</option>
+        <option value="es">Español</option>
+        <option value="ru">Русский</option>
+      </select>
+    </div>
+    <div class="field">
+      <div><div class="label">划词浮球</div><div class="desc">选中文字后显示「译」圆点；关掉就只能靠双击取词</div></div>
+      <label class="switch"><input type="checkbox" id="selectionEnabled" /><i></i></label>
+    </div>
+    <div class="field">
+      <div><div class="label">双击取词</div><div class="desc">双击单词（或 PDF 里的词）直接弹面板</div></div>
+      <label class="switch"><input type="checkbox" id="dblclick" /><i></i></label>
+    </div>
+    <div class="field">
+      <div><div class="label">自动发音</div><div class="desc">面板打开时朗读原文（有道真人音，失败转系统 TTS）</div></div>
+      <label class="switch"><input type="checkbox" id="autoSpeak" /><i></i></label>
+    </div>
+    <div class="field">
+      <div><div class="label">沉浸式默认模式</div><div class="desc">追加 / 替换 / 悬停</div></div>
+      <select id="immersiveMode">
+        <option value="append">追加译文</option>
+        <option value="replace">替换原文</option>
+        <option value="hover">悬停显示</option>
+      </select>
+    </div>
+    <div class="field">
+      <div><div class="label">翻译侧栏与目录</div><div class="desc">左侧导航、右侧文章目录也翻译；广告、评论区和页脚仍跳过</div></div>
+      <label class="switch"><input type="checkbox" id="immersiveSidebar" /><i></i></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>词典与翻译源</h2>
+    <div class="lead">两个词典源：先有道（中文释义/音标/例句），查不到再 dictionaryapi（英英释义）。两者都没有结果才走机器翻译。</div>
+    <div class="field">
+      <div><div class="label">① 有道词典</div><div class="desc">dict.youdao.com · 中英双向，带 CET4/考研 标签</div></div>
+      <label class="switch"><input type="checkbox" id="enableYoudao" /><i></i></label>
+    </div>
+    <div class="field">
+      <div><div class="label">② dictionaryapi</div><div class="desc">api.dictionaryapi.dev · 英英释义 + 真人发音</div></div>
+      <label class="switch"><input type="checkbox" id="enableDictApi" /><i></i></label>
+    </div>
+    <div class="field">
+      <div><div class="label">Google 翻译（优先机翻）</div><div class="desc">不可用时自动降级 MyMemory，连续失败冷却 20 分钟</div></div>
+      <label class="switch"><input type="checkbox" id="enableGoogle" /><i></i></label>
+    </div>
+    <div class="field">
+      <div><div class="label">清空翻译缓存</div><div class="desc">缓存 7 天过期，最多 600 条</div></div>
+      <button class="btn ghost" id="clearCache">清除</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>生词本同步 <span class="conn" id="connBadge">未验证</span></h2>
+    <div class="field">
+      <div><div class="label">同步到</div><div class="desc">收藏的词写进 Notion 数据库；也可以关掉，只存本地</div></div>
+      <select id="syncTarget">
+        <option value="notion">Notion 数据库</option>
+        <option value="off">不同步，只存本地</option>
+      </select>
+    </div>
+
+    <div id="nsBox">
+      <div class="lead">
+        在 <b>notion.so/my-integrations</b> 建一个 Internal Integration，复制 Secret；再建一个数据库，属性名用
+        <b>单词（标题）、释义（文本）、来源（文本）、链接（URL）、时间（日期）</b>，最后把数据库「连接」到这个 Integration。
+      </div>
+      <div class="grid2">
+        <div class="nsrow"><label>Integration Secret</label><input type="password" id="nsToken" placeholder="ntn_… 或 secret_…" /></div>
+        <div class="nsrow"><label>数据库 ID</label><input type="text" id="nsDb" placeholder="32 位字符（数据库页面链接里那一段）" /><div class="tip">链接形如 notion.so/<b>xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</b>?v=…</div></div>
+      </div>
+      <div class="field">
+        <div><div class="label">收藏即同步</div><div class="desc">点面板 ☆ 时立刻写一行到 Notion</div></div>
+        <label class="switch"><input type="checkbox" id="nsAuto" /><i></i></label>
+      </div>
+    </div>
+
+    <div class="wb-head" style="margin-top:12px">
+      <button class="btn ghost" id="syncTest">测试连接</button>
+      <button class="btn primary" id="syncPush">同步全部未同步</button>
+      <button class="btn ghost" id="syncAll">强制全量重推</button>
+    </div>
+    <div class="status" id="syncStatus"></div>
+    <div class="note">数据只在你本机与目标服务之间流转，扩展不经过任何中间服务器。Secret 存在 chrome.storage.local。</div>
+  </div>
+
+  <div class="card">
+    <h2>生词本</h2>
+    <div class="wb-head">
+      <input id="search" placeholder="搜索单词或释义…" />
+      <button class="btn primary" id="exportWd">导出 Markdown</button>
+      <button class="btn ghost" id="exportCsv">导出 CSV</button>
+      <button class="btn ghost" id="copyTsv" title="制表符分隔，直接粘进多维表格会按列分开">复制为表格文本</button>
+      <button class="btn danger" id="clearWd">清空</button>
+    </div>
+    <div id="tableBox"></div>
+  </div>
+
+  <div class="card">
+    <h2>PDF 与快捷键</h2>
+    <div class="field">
+      <div class="label">打开 PDF（可划词）</div>
+      <div class="desc">点击工具栏图标 →「用 Wediace 打开 PDF」，也可以把文件拖进阅读器</div>
+    </div>
+    <div class="field">
+      <div class="label">开关整页沉浸式翻译</div>
+      <div><span class="kbd">Alt</span> + <span class="kbd">T</span></div>
+    </div>
+    <div class="note">
+      PDF 阅读器自带 PDF.js 文本层：默认适配宽度、按页懒加载。打开本地文件不需要额外授权；打开网址版 PDF 时若被跨域拦住，阅读器会提示「授权并重试」。<br />
+      所有数据都在本机 <code>chrome.storage.local</code>（前缀 <code>lx::</code>）。
+    </div>
+  </div>
+
+  <div class="adv">
+    <span class="reset" id="resetCfg">恢复默认设置</span>
+    <span class="hint">只重置开关与目标语言，不动 Notion 凭证和生词本</span>
+    <span class="hint" id="verHint" style="margin-left:auto"></span>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="options.js"></script>
+</body>
+</html>

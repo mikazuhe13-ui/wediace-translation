@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 380px; font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #0f172a; background: #f8fafc;
+  }
+  header {
+    display: flex; align-items: center; gap: 8px; padding: 11px 14px;
+    background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff;
+  }
+  header .g { width: 22px; height: 22px; border-radius: 7px; display: block; }
+  header .t { font-size: 15px; font-weight: 600; letter-spacing: .3px; }
+  header .gear {
+    margin-left: auto; width: 26px; height: 26px; border: 0; border-radius: 8px; cursor: pointer;
+    background: rgba(255, 255, 255, .16); color: #fff; font-size: 14px; line-height: 1;
+    display: flex; align-items: center; justify-content: center; transition: background .15s ease;
+  }
+  header .gear:hover { background: rgba(255, 255, 255, .3); }
+  header .ver { font-size: 10.5px; font-weight: 400; opacity: .72; margin-left: 6px; vertical-align: 1px; }
+
+  /* 当前页面状态条：整页翻译到底翻了多少，一眼能看到 */
+  .pbar {
+    display: flex; align-items: center; gap: 6px; padding: 7px 14px;
+    background: #fff; border-bottom: 1px solid #eef2f7; font-size: 11.5px; color: #64748b;
+  }
+  .pbar .dot { width: 6px; height: 6px; border-radius: 50%; background: #cbd5e1; flex: none; }
+  .pbar .dot.on { background: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, .14); }
+  .pbar .dot.warn { background: #f59e0b; }
+  .pbar .ptxt { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mini {
+    border: 0; background: none; color: #6366f1; font-family: inherit; font-size: 11.5px;
+    padding: 2px 6px; border-radius: 6px; cursor: pointer;
+  }
+  .mini:hover { background: #eef2ff; }
+
+  .box { padding: 12px 14px; background: #fff; border-bottom: 1px solid #eef2f7; }
+  textarea {
+    width: 100%; height: 62px; resize: none; border: 1px solid #e2e8f0; border-radius: 10px;
+    padding: 9px 11px; font-size: 13.5px; line-height: 1.6; font-family: inherit; color: #0f172a; outline: none;
+  }
+  textarea:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99, 102, 241, .1); }
+  .row { display: flex; gap: 8px; margin-top: 8px; }
+  .btn {
+    border: 0; height: 32px; border-radius: 9px; font-size: 13px; cursor: pointer;
+    font-family: inherit; padding: 0 12px; transition: background .15s ease, opacity .15s ease;
+    position: relative;
+  }
+  .btn.primary { background: #6366f1; color: #fff; flex: 1; }
+  .btn.primary:hover { background: #4f46e5; }
+  .btn.ghost { background: #f1f5f9; color: #475569; }
+  .btn.ghost:hover { background: #e2e8f0; }
+  .btn:disabled { opacity: .42; cursor: not-allowed; }
+  .btn:disabled:hover { background: #f1f5f9; }
+  .row #immersive { width: 96px; flex: none; }
+
+  .out { padding: 12px 14px; font-size: 13.5px; line-height: 1.75; max-height: 264px; overflow-y: auto; }
+  /* 内容比可视区高时，底部淡出，避免卡片被切成半张 */
+  .out.more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); }
+  .out.empty { padding: 14px; }
+  .out::-webkit-scrollbar { width: 6px; }
+  .out::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+  .card { background: #fff; border: 1px solid #eef2f7; border-radius: 12px; padding: 11px 13px; }
+  .card + .card { margin-top: 8px; }
+  .q { font-size: 15px; font-weight: 650; }
+  .ph { font-size: 12px; color: #64748b; margin-top: 2px; }
+  .tr { font-size: 15px; margin-top: 6px; color: #0f172a; }
+  .defs { margin: 6px 0 0; padding-left: 14px; color: #334155; font-size: 13px; }
+  .defs li { margin: 2px 0; }
+  .lbl { font-size: 10.5px; letter-spacing: .05em; color: #94a3b8; margin: 9px 0 2px; }
+  .endefs { margin: 0; padding-left: 14px; color: #334155; font-size: 12.5px; line-height: 1.6; }
+  .endefs li { margin: 2px 0; }
+  .endefs .pos { font-style: italic; color: #7c3aed; margin-right: 4px; }
+  .sent { padding: 5px 0 0; }
+  .sent .en { color: #334155; font-size: 12.5px; line-height: 1.6; }
+  .sent .zh { color: #94a3b8; font-size: 12px; margin-top: 2px; }
+  .meta { font-size: 11px; color: #94a3b8; margin-top: 8px; display: flex; gap: 8px; align-items: center; }
+  .empty-hint { color: #94a3b8; font-size: 12.5px; text-align: center; padding: 6px 0; }
+  .empty-hint b { color: #64748b; font-weight: 600; }
+
+  .recent { padding: 4px 14px 10px; background: #fff; }
+  .recent .h {
+    display: flex; align-items: center; font-size: 11px; color: #94a3b8;
+    letter-spacing: .06em; margin: 4px 0;
+  }
+  .recent .h .clr { margin-left: auto; color: #94a3b8; cursor: pointer; letter-spacing: 0; }
+  .recent .h .clr:hover { color: #6366f1; }
+  .tag {
+    display: inline-block; max-width: 168px; margin: 3px 5px 0 0; padding: 3px 9px;
+    background: #f1f5f9; border-radius: 999px; font-size: 12px; color: #475569;
+    cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom;
+  }
+  .tag:hover { background: #e0e7ff; color: #4338ca; }
+
+  footer {
+    display: flex; gap: 8px; padding: 10px 14px 12px; background: #fff; border-top: 1px solid #eef2f7;
+  }
+  footer .btn { flex: 1; font-size: 12.5px; }
+  .badge {
+    display: inline-block; min-width: 15px; height: 15px; line-height: 15px; padding: 0 4px;
+    margin-left: 4px; border-radius: 999px; background: #6366f1; color: #fff;
+    font-size: 10.5px; vertical-align: 1px;
+  }
+  .badge.hide { display: none; }
+  .stat { font-size: 11px; color: #94a3b8; text-align: center; padding: 0 14px 8px; background: #fff; min-height: 0; }
+  .stat:empty { display: none; }
+</style>
+</head>
+<body>
+  <header>
+    <img class="g" src="icons/icon48.png" alt="" />
+    <div class="t">Wediace translation<span class="ver" id="ver"></span></div>
+    <button class="gear" id="openOptions" title="设置">⚙</button>
+  </header>
+
+  <div class="pbar" id="pbar">
+    <span class="dot" id="pdot"></span>
+    <span class="ptxt" id="pstate">正在读取当前页面…</span>
+    <button class="mini" id="refill" style="display:none">补翻</button>
+    <button class="mini" id="stopImm" style="display:none">停止</button>
+  </div>
+
+  <div class="box">
+    <textarea id="input" placeholder="输入或粘贴要翻译的内容，Enter 翻译"></textarea>
+    <div class="row">
+      <button class="btn primary" id="go">翻译</button>
+      <button class="btn ghost" id="immersive">整页翻译</button>
+    </div>
+  </div>
+
+  <div class="out empty" id="out">
+    <div class="empty-hint">输入文字回车翻译；网页里按 <b>Alt+T</b> 开关整页对照</div>
+  </div>
+
+  <div class="recent" id="recentBox" style="display:none">
+    <div class="h"><span>最近查询</span><span class="clr" id="clearRecent">清空</span></div>
+    <div id="recent"></div>
+  </div>
+
+  <footer>
+    <button class="btn ghost" id="openWords">生词本<i class="badge hide" id="wbBadge"></i></button>
+    <button class="btn ghost" id="openPdf">PDF 划词</button>
+    <button class="btn ghost" id="copyOut" disabled>复制结果</button>
+  </footer>
+  <div class="stat" id="stat"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
