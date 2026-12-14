@@ -203,6 +203,21 @@ function fakeSelection(window, text) {
   const sr3 = w3.document.querySelector('[data-lx-ui]').shadowRoot;
   check('双击后面板打开', sr3.querySelector('.panel') && sr3.querySelector('.panel').classList.contains('show'));
 
+  /* ---------- 8. 选区带标点：查询前要洗干净 ---------- */
+  const env4 = makeEnv('append');
+  await sleep(40);
+  const w4 = env4.window;
+  w4.getSelection = () => ({
+    isCollapsed: false,
+    toString: () => '  “Serendipity,”  ',
+    getRangeAt: () => ({ getBoundingClientRect: () => ({ left: 10, top: 10, right: 90, bottom: 30, width: 80, height: 20 }) })
+  });
+  env4.sent.length = 0;
+  await new Promise((res) => env4.getHandler()({ type: 'lx-translate-selection' }, {}, res));
+  await sleep(120);
+  const l4 = env4.sent.filter((m) => m.type === 'lx-lookup');
+  check('选区首尾标点被清掉', l4[0] && l4[0].text === 'Serendipity', l4[0] && l4[0].text);
+
   console.log(results.join('\n'));
   const failed = results.filter((x) => x.startsWith('FAIL')).length;
   console.log(`\n${results.length - failed} passed, ${failed} failed`);

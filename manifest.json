@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Wediace translation",
-  "version": "1.7.12",
+  "version": "26.12.14",
   "description": "划词即译、双击取词、PDF 划词、整页双语对照（正文识别 + 滚动续翻）、生词本同步 Notion。两个词典源 + 自动降级。",
   "minimum_chrome_version": "102",
   "permissions": [

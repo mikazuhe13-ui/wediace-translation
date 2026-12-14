@@ -5,6 +5,7 @@
 > Select any word to look it up, press <kbd>Alt</kbd>+<kbd>T</kbd> for a full-page bilingual view, and save words straight into your own Notion database.
 
 ![Manifest V3](https://img.shields.io/badge/manifest-v3-6366f1)
+![Version](https://img.shields.io/badge/version-26.12.14-6366f1)
 ![Chrome 102+](https://img.shields.io/badge/chrome-102%2B-0ea5e9)
 ![License MIT](https://img.shields.io/badge/license-MIT-10b981)
 ![No backend](https://img.shields.io/badge/backend-none-8b5cf6)
@@ -18,7 +19,8 @@
 | 场景 | 怎么用 |
 | --- | --- |
 | 网页划词 | 选中文字 → 浮出「译」圆点 → 点开面板（音标 / 释义 / 英英释义 / 例句 / 词形 / 考试标签） |
-| 双击取词 | 双击单词直接弹面板，可关 |
+| 中文查英文 | 选中「机制」这类中文词，面板给拼音、中文释义和对应英文（mechanism），不再原地返回同一个词 |
+| 双击取词 | 双击单词直接弹面板，词尾的逗号句号会自动去掉 |
 | 整页对照 | <kbd>Alt</kbd>+<kbd>T</kbd> 开关，或右键「沉浸式翻译本页」 |
 | PDF | 工具栏「PDF 划词」，可拖文件、开本地路径或 `?file=` 网址 PDF，文本层能划词 |
 | 生词本 | 面板点 ☆ 收藏，一键同步到 Notion 数据库，或导出 Markdown / CSV / TSV |
@@ -27,7 +29,7 @@
 - **整页一次翻完**：进页面就把正文段落全部入队，视口内的先翻，滚到哪都有；懒加载新段落自动补。
 - **动态站点不丢译文**：Notion 这类持续重建正文的站点会自动切到浮动译文层，页面清不掉。
 - **Shadow DOM 也翻**：MDN 的浏览器兼容性表（两层 Web Component 嵌套）照样逐格出译文。
-- **词典两个就够**：有道（中文释义 / 音标 / 例句 / 词形 / CET4·考研）+ dictionaryapi（英英释义 / 真人发音）。两个都没结果才走机翻。
+- **词典两个就够**：有道（中文释义 / 音标 / 例句 / 词形 / CET4·考研 / 中英双向）+ dictionaryapi（英英释义 / 真人发音）。中文词条走有道的汉英部分，英文词条再补一条英英释义；两个都没结果才走机翻。查词一律 3 秒内出首屏，短语不白等英英接口。
 
 ## 安装
 
@@ -71,14 +73,14 @@ git clone https://github.com/mikazuhe13-ui/wediace-translation.git
 ## 翻译源与降级链
 
 ```
-有道词典（中文释义 / 音标 / 例句）
-  └ 查不到 → dictionaryapi（英英释义 / 发音）
-      └ 都没有 → Google gtx
+有道词典（中文释义 / 音标 / 例句；中文词条走 ce / 汉英 / 现代汉语）
+  └ 英文单字再补 → dictionaryapi（英英释义 / 发音，3.5s 超时，短语不查）
+      └ 还是没有中文释义、或整句 → Google gtx
           └ 429 / 超时 → Google clients5（同厂第二条免费端点，配额分开算）
               └ 还是不行 → MyMemory
 ```
 
-冷却按错误类型分级：429 只封 2 秒、5xx 封 4 秒、返回空封 10 秒、MyMemory 配额耗尽封 10 分钟。结果按「文本 + 语言」缓存 7 天（上限 600 条，设置页可一键清）。
+冷却按错误类型分级：429 只封 2 秒、5xx 封 4 秒、返回空封 10 秒、MyMemory 配额耗尽封 10 分钟。结果按「文本 + 语言 + 启用的源」缓存 7 天（上限 600 条，设置页可一键清）；换开关不会命中旧结果。单次查询最多取前 800 字，面板会标出来。
 
 ## 生词本 → Notion
 
@@ -123,12 +125,13 @@ git clone https://github.com/mikazuhe13-ui/wediace-translation.git
 ```bash
 npm i jsdom@24
 NODE_PATH=./node_modules node tools/bg-test.js        # 42 项：词典 / 翻译 / 缓存 / Notion / 限流自愈
-NODE_PATH=./node_modules node tools/content-test.js   # 37 项：面板、分段与排版、双击取词（jsdom 真 DOM）
+NODE_PATH=./node_modules node tools/content-test.js   # 38 项：面板、分段与排版、双击取词、标点清洗（jsdom 真 DOM）
+node tools/parse-test.js                              # 19 项：解析 fixture + mock 网络（中文词条 / 英英分区 / 短语不查英英 / 截断 / 缓存指纹）
 node tools/reload-test.js                             # 10 项：扩展更新后快捷键自愈注入
 node tools/pdf-test.js                                # 15 项：真 pdf.js 解析真 PDF 的文本层定位
 ```
 
-另外几组用 Chrome for Testing + DevTools 协议跑真浏览器（脚本在仓库外的开发目录里）：端到端 22 项、动态重建站点 7 项、MDN 侧栏 6 项、快捷键 10 项、300 段长文压测 100% 覆盖。
+另外几组用 Chrome for Testing + DevTools 协议跑真浏览器（脚本在仓库外的开发目录里）：端到端 22 项、动态重建站点 7 项、MDN 侧栏 6 项、快捷键 10 项、查词链路真机 10 项（中文词条 / 短语 / 带标点双击 / 耗时）、300 段长文压测 100% 覆盖。
 
 ## 已知限制
 

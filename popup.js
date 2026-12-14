@@ -119,10 +119,12 @@ function render(res, text) {
     inner.push(`<div class="lbl">例句</div>${res.sents.slice(0, 2).map((s) => `<div class="sent"><div class="en">${esc(s.en)}</div>${s.zh ? `<div class="zh">${esc(s.zh)}</div>` : ''}</div>`).join('')}`);
   }
   parts.push(`<div class="card">
-    <div class="q">${esc(res.query)}</div>
-    ${res.phonetic && (res.phonetic.uk || res.phonetic.us) ? `<div class="ph">${res.phonetic.uk ? '英 /' + esc(res.phonetic.uk) + '/' : ''} ${res.phonetic.us ? ' 美 /' + esc(res.phonetic.us) + '/' : ''}</div>` : ''}
+    <div class="q" title="${esc(res.query)}">${esc(res.query.length > 80 ? res.query.slice(0, 80) + '…' : res.query)}</div>
+    ${res.phonetic && (res.phonetic.uk || res.phonetic.us)
+      ? `<div class="ph">${res.phonetic.uk ? '英 /' + esc(res.phonetic.uk) + '/' : ''} ${res.phonetic.us ? ' 美 /' + esc(res.phonetic.us) + '/' : ''}</div>`
+      : (res.pinyin ? `<div class="ph">拼音 ${esc(res.pinyin)}</div>` : '')}
     ${inner.join('')}
-    <div class="meta"><span>${esc((res.sources || []).map((s) => SRC[s] || s).join(' + '))}</span><span>${res.cached ? '缓存' : '实时'}</span></div>
+    <div class="meta"><span>${esc((res.sources || []).map((s) => SRC[s] || s).join(' + '))}</span><span>${res.truncated ? '仅查前 800 字' : (res.cached ? '缓存' : '实时')}</span></div>
   </div>`);
   out.innerHTML = parts.join('');
   $('copyOut').disabled = false;

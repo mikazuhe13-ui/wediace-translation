@@ -40,6 +40,8 @@ const isWordish = (s) => {
   return t.split(/\s+/).length <= 4 && /^[a-zA-Z][a-zA-Z'’.\- ]*$/.test(t);
 };
 
+/* 设置项读取保持每次都读：storage 是内存映射，单次读约 0.1ms，
+   而缓存一份会带来「改了设置不立即生效」的坑，不值当 */
 async function getCfg() {
   const { 'lx::cfg': cfg } = await chrome.storage.local.get('lx::cfg');
   const c = cfg || {};
@@ -138,21 +140,82 @@ async function cacheSet(key, data) {
 }
 
 /* ---------------- 词典源 1：有道 ---------------- */
+// 有道把行内内容写成 ["", {"#text": "mechanism", ...}] 这种混排，抽干净
+function yText(i) {
+  if (i == null) return '';
+  if (typeof i === 'string') return i;
+  if (Array.isArray(i)) return i.map(yText).join('');
+  if (typeof i === 'object') return i['#text'] || i.text || '';
+  return '';
+}
+
 function parseYoudao(j, query) {
-  const out = { phonetic: {}, defs: [], forms: [], sents: [], web: [], exam: [] };
+  const out = {
+    phonetic: {}, defs: [], forms: [], sents: [], web: [], exam: [],
+    pinyin: '', enWords: [], cnDefs: []
+  };
   const ec = j && j.ec && j.ec.word && j.ec.word[0];
-  if (!ec) return out;
 
-  out.phonetic.us = ec.usphone || '';
-  out.phonetic.uk = ec.ukphone || '';
+  if (ec) {
+    out.phonetic.us = ec.usphone || '';
+    out.phonetic.uk = ec.ukphone || '';
 
-  if (Array.isArray(ec.trs)) {
-    for (const t of ec.trs) {
-      for (const tr of t.tr || []) {
-        const lines = tr && tr.l && tr.l.i;
-        if (Array.isArray(lines)) out.defs.push(...lines);
+    if (Array.isArray(ec.trs)) {
+      for (const t of ec.trs) {
+        for (const tr of t.tr || []) {
+          const lines = tr && tr.l && tr.l.i;
+          if (Array.isArray(lines)) out.defs.push(...lines);
+        }
       }
     }
+  }
+
+  /* 中 → 英：有道把中文词条放在 ce（有道词典）、ce_new（新汉英大辞典），
+     结构是 trs[].tr[].l.{ pos, i:[…{"#text":"mechanism"}…], #tran:"中文解释" }。
+     以前完全没解析，中文查词只能看到「网络释义」里的杂碎句子。 */
+  if (!out.defs.length && (j.ce || j.ce_new)) {
+    for (const src of [j.ce, j.ce_new]) {
+      const w = src && src.word && src.word[0];
+      if (!w) continue;
+      if (!out.pinyin && w.phone) out.pinyin = String(w.phone);
+      for (const t of w.trs || []) {
+        for (const tr of t.tr || []) {
+          const l = tr && tr.l;
+          if (!l) continue;
+          const en = yText(l.i).replace(/\s+/g, ' ').trim();
+          const zh = String(l['#tran'] || '').replace(/\s+/g, ' ').trim();
+          if (/^[a-zA-Z]/.test(en)) {
+            if (!out.enWords.includes(en.split(/[;；,，]/)[0].trim())) {
+              out.enWords.push(en.split(/[;；,，]/)[0].trim());
+            }
+            if (zh) out.cnDefs.push((l.pos ? l.pos + ' ' : '') + en.split(/[;；,，]/)[0].trim() + ' — ' + zh.replace(/；\s*$/, ''));
+          } else if (en) {
+            out.cnDefs.push((l.pos ? l.pos + ' ' : '') + en);
+          }
+        }
+      }
+      if (out.enWords.length) break;   // ce 已经给了英文对应词，ce_new 只作补充
+    }
+  }
+
+  /* 中文词条的中文释义（《现代汉语规范词典》），给「机制 → 用机器制造的…」这类解释 */
+  if (!out.defs.length) {
+    const hh = j.newhh && j.newhh.dataList && j.newhh.dataList[0];
+    if (hh) {
+      if (!out.pinyin && hh.pinyin) out.pinyin = String(hh.pinyin);
+      for (const s of hh.sense || []) {
+        const d = Array.isArray(s.def) ? s.def.join('；') : s.def;
+        if (d) out.defs.push(`${s.cat || ''} ${d}`.trim());
+        if (out.defs.length >= 4) break;
+      }
+    }
+  }
+
+  if (!out.pinyin && j.simple && j.simple.word && j.simple.word[0] && j.simple.word[0].phone) {
+    out.pinyin = String(j.simple.word[0].phone);
+  }
+  if (!ec) {
+    return out;   // 中文词条：pinyin / enWords / cnDefs 已在上面填好
   }
   if (Array.isArray(ec.wfs)) {
     out.forms = ec.wfs
@@ -191,7 +254,7 @@ function parseYoudao(j, query) {
 async function lookupYoudao(text) {
   const j = await getJSON('https://dict.youdao.com/jsonapi?q=' + encodeURIComponent(text.trim()));
   const parsed = parseYoudao(j, text);
-  if (!parsed.defs.length && !parsed.web.length) return null;
+  if (!parsed.defs.length && !parsed.web.length && !parsed.enWords.length) return null;
   return parsed;
 }
 
@@ -199,7 +262,9 @@ async function lookupYoudao(text) {
 async function lookupDictApi(text) {
   const word = text.trim().toLowerCase();
   if (!/^[a-z][a-z'’\- ]*$/.test(word)) return null;
-  const arr = await getJSON('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(word));
+  // 短语命中率低还慢（实测 look forward to 2.4s、take into account 直接 404），只查单个词
+  if (/\s/.test(word)) return null;
+  const arr = await getJSON('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(word), {}, 3500);
   if (!Array.isArray(arr) || !arr.length) return null;
 
   const e = arr[0];
@@ -353,26 +418,38 @@ async function translate(text, to) {
 }
 
 /* ---------------- 查询总入口 ---------------- */
+const MAX_LOOKUP = 800;
+
 async function lookup(rawText, to) {
   const cfg = await getCfg();
   const target = to || cfg.to;
-  const text = rawText.replace(/\s+/g, ' ').trim().slice(0, 800);
-  if (!text) return { ok: false, reason: 'empty' };
+  const full = String(rawText || '').replace(/\s+/g, ' ').trim();
+  if (!full) return { ok: false, reason: 'empty' };
+  const text = full.slice(0, MAX_LOOKUP);
+  const truncated = full.length > MAX_LOOKUP;
 
-  // v2：结果结构多了 enDefs（英英释义），旧缓存缺这一块，换前缀让它们自然过期
-  const cacheKey = `lookup2|${text}|${target}`;
+  /* 中文词条查中文，以前只会得到「原文」（同一个词），等于没结果。
+     目标语言是简体中文时改成反向查英文，面板直接给出 mechanism / hello 这种对应词；
+     目标是繁体中文时保持原方向（那是简繁转换，有用）。 */
+  const cn = hasCJK(text);
+  const mtTarget = cn && String(target) === 'zh-CN' ? 'en' : target;
+
+  // 缓存指纹带上启用的源：关掉某个源之后不该再命中它留下的旧结果
+  const fp = `${cfg.enableYoudao ? 1 : 0}${cfg.enableDictApi ? 1 : 0}${cfg.enableGoogle ? 1 : 0}`;
+  const cacheKey = `lookup3|${text}|${mtTarget}|${fp}`;
   const cached = await cacheGet(cacheKey);
-  if (cached) return { ...cached, cached: true };
+  if (cached) return { ...cached, cached: true, truncated };
 
   const result = {
-    ok: true, query: text, to: target,
-    type: isWordish(text) ? 'word' : 'sentence',
+    ok: true, query: text, to: mtTarget, type: isWordish(text) ? 'word' : 'sentence',
     defs: [], enDefs: [], sents: [], web: [], forms: [], exam: [],
-    phonetic: {}, translation: '', sources: []
+    phonetic: {}, pinyin: '', translation: '', sources: [], truncated
   };
 
   // 英英释义和中文词典并行查：只翻中义太薄，中英都给才够用
-  const dictApiP = (cfg.enableDictApi && result.type === 'word' && !(await inCooldown('dictionaryapi')))
+  const wantDictApi = cfg.enableDictApi && result.type === 'word' && !cn
+    && !(await inCooldown('dictionaryapi'));
+  const dictApiP = wantDictApi
     ? lookupDictApi(text).catch(() => { markFail('dictionaryapi', 5 * 60 * 1000); return null; })
     : Promise.resolve(null);
 
@@ -383,8 +460,17 @@ async function lookup(rawText, to) {
       if (d) {
         Object.assign(result, {
           defs: d.defs, sents: d.sents, web: d.web, forms: d.forms,
-          exam: d.exam, phonetic: d.phonetic, audio: d.audio
+          exam: d.exam, phonetic: d.phonetic, audio: d.audio, pinyin: d.pinyin || ''
         });
+        if (cn && d.enWords && d.enWords.length) {
+          // 「机制」会同时给出 mechanism / machine-made / machine made，带连字符的多是释义拼出来的，
+          // 有正经单词时优先给单词
+          const plain = d.enWords.filter((w) => !/[-]/.test(w));
+          const pick = (plain.length ? plain : d.enWords).slice(0, 2);
+          result.translation = pick.join(' / ');
+          result.cnWords = d.enWords.slice(0, 6);
+          if (!result.defs.length) result.defs = d.cnDefs.slice(0, 4);
+        }
         result.sources.push('youdao');
         clearFail('youdao');
       }
@@ -400,25 +486,22 @@ async function lookup(rawText, to) {
     if (!result.phonetic.us && !result.phonetic.uk) result.phonetic = da.phonetic;
     result.audio = result.audio || da.audio;
     if (!result.sents.length) result.sents = da.sents;
-    if (!result.defs.length && da.enDefs && da.enDefs.length) {
-      // 中文源没给释义时，至少别把英英释义浪费掉
-      result.defs = da.enDefs.map((x) => (x.pos ? `${x.pos}. ${x.def}` : x.def)).slice(0, 4);
-    }
+    // 中文源一句话都没给时，至少把英英释义用起来（但仍放在「英英释义」区块，不冒充中文释义）
     result.sources.push('dictionaryapi');
     clearFail('dictionaryapi');
   }
 
-  // 都查不到（或本来就是句子）→ 机器翻译
-  if (!result.defs.length || result.type === 'sentence') {
+  // 没有中文释义 / 本来就是句子 / 中文词条没拿到对应英文 → 走机翻补一条
+  if (result.type === 'sentence' || !result.defs.length || (cn && !result.translation)) {
     try {
-      const t = await translate(text, target);
-      result.translation = t.text;
+      const t = await translate(text, mtTarget);
+      if (t.source !== 'same-lang' || !result.translation) result.translation = t.text;
       result.sources.push(t.source);
     } catch { /* 全源失败时保留词典结果 */ }
   }
 
-  if (!result.defs.length && !result.translation && !result.web.length) {
-    return { ok: false, reason: 'all-sources-failed', query: text };
+  if (!result.defs.length && !result.translation && !result.web.length && !result.enDefs.length) {
+    return { ok: false, reason: 'all-sources-failed', query: text, truncated };
   }
 
   await cacheSet(cacheKey, result);

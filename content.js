@@ -129,6 +129,11 @@
         return !!(r && r.has);
       },
       speak,
+      // 点变形 chip（went → go）就地重查，面板停在原位
+      onWordTap: (w) => {
+        const r = panel.el.getBoundingClientRect();
+        openPanel(w, { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height });
+      },
       onShow: (res) => {
         if (cfg.autoSpeak && res && res.ok) {
           speak(res.query, res.audio ? res.audio.us || res.audio.uk : '');
@@ -178,6 +183,16 @@
   }
 
   /* ---------------- 选区 ---------------- */
+  /* 选区常带尾随标点（双击 "word," 会连逗号一起选中），直接查就是「没查到结果」。
+     去掉首尾的标点/引号/括号，内部空白折叠成单个空格。 */
+  const trimQuery = (s) => String(s || '')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s"'“”‘’`(（\[【《<«]+/, '')
+    .replace(/[\s"'“”‘’`)\]）】》>»]+$/, '')
+    .replace(/[.,;:!?。，、；：！？…·—]+$/, '')
+    .replace(/\.\.\.$/, '')
+    .trim();
+
   let pendingSelection = null;
   let ballTimer = null;
   let suppressBallUntil = 0;
@@ -196,7 +211,8 @@
         hideBall();
         return;
       }
-      const text = sel.toString().trim();
+      const text = trimQuery(sel.toString());
+      if (!text) { hideBall(); return; }
       if (text.length > 1000) {
         hideBall();
         return;
@@ -212,7 +228,7 @@
     if (isUI(e)) return;
     if (cfgReady && cfg.dblclick === false) return;
     const sel = window.getSelection();
-    const text = sel ? sel.toString().trim() : '';
+    const text = trimQuery(sel ? sel.toString() : '');
     if (!text || text.length > 60) return;
     const rect = sel.getRangeAt(0).getBoundingClientRect();
     suppressBallUntil = Date.now() + 500;   // 双击已经开面板了，别再冒出「译」浮球
@@ -1134,7 +1150,7 @@
     if (!msg || !msg.type) return;
     if (msg.type === 'lx-translate-selection') {
       const sel = window.getSelection();
-      const text = sel && !sel.isCollapsed ? sel.toString().trim() : '';
+      const text = trimQuery(sel && !sel.isCollapsed ? sel.toString() : '');
       if (!text) {
         showToast('先选中要翻译的文字');
         hideToast(1600);
